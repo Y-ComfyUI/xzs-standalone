@@ -15,10 +15,10 @@ struct HomeView: View {
         TabView {
             VODView()
                 .tabItem { Label("影视", systemImage: "play.rectangle.fill") }
-            HotView()
-                .tabItem { Label("热搜", systemImage: "flame.fill") }
-            WallView()
-                .tabItem { Label("壁纸", systemImage: "photo.on.rectangle.angled") }
+            LotteryView()
+                .tabItem { Label("彩票", systemImage: "dice.fill") }
+            CountdownView()
+                .tabItem { Label("纪念日", systemImage: "calendar") }
             WeatherView()
                 .tabItem { Label("天气", systemImage: "cloud.sun.fill") }
             MoreView()
