@@ -13,38 +13,36 @@ struct WallView: View {
     private let grid = [GridItem(.adaptive(minimum: 104), spacing: 8)]
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Theme.bg.ignoresSafeArea()
-                VStack(spacing: 8) {
-                    catRow
-                    content
-                }
-                if !toast.isEmpty {
-                    VStack {
-                        Spacer()
-                        Text(toast)
-                            .font(.footnote)
-                            .padding(.horizontal, 16).padding(.vertical, 10)
-                            .background(Capsule().fill(Color.black.opacity(0.75)))
-                            .foregroundStyle(.white)
-                            .padding(.bottom, 28)
-                    }
-                    .transition(.opacity)
-                }
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            VStack(spacing: 8) {
+                catRow
+                content
             }
-            .navigationTitle("壁纸")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        page = 1
-                        Task { await load(reset: true) }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .disabled(loading)
+            if !toast.isEmpty {
+                VStack {
+                    Spacer()
+                    Text(toast)
+                        .font(.footnote)
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(Capsule().fill(Color.black.opacity(0.75)))
+                        .foregroundStyle(.white)
+                        .padding(.bottom, 28)
                 }
+                .transition(.opacity)
+            }
+        }
+        .navigationTitle("壁纸")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    page = 1
+                    Task { await load(reset: true) }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .disabled(loading)
             }
         }
         .task {
