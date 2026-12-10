@@ -28,6 +28,9 @@ enum WallCats {
         WallCat(id: "scenery", name: "风景"),
         WallCat(id: "city", name: "城市"),
         WallCat(id: "space", name: "星空"),
+        WallCat(id: "portrait", name: "人像"),
+        WallCat(id: "abstract", name: "抽象"),
+        WallCat(id: "alt", name: "另类"),
         WallCat(id: "animal", name: "动物"),
         WallCat(id: "anime", name: "动漫"),
         WallCat(id: "minimal", name: "极简"),
@@ -38,6 +41,9 @@ enum WallCats {
         "scenery": "风景 手机壁纸",
         "city": "城市夜景 手机壁纸",
         "space": "星空 手机壁纸",
+        "portrait": "人像摄影 手机壁纸",
+        "abstract": "抽象艺术 手机壁纸",
+        "alt": "暗黑系 手机壁纸",
         "animal": "动物 手机壁纸",
         "anime": "动漫 手机壁纸",
         "minimal": "极简 手机壁纸",
@@ -87,7 +93,7 @@ func wallSearch(cat: String, page: Int = 1) async -> [WallItem] {
     let word = WallCats.searchWord[cat] ?? "手机壁纸"
     let q = urlEnc(word)
     let first = (max(1, page) - 1) * 35 + 1
-    let url = "https://cn.bing.com/images/search?q=\(q)&first=\(first)&count=35&qft=+filterui:aspect-tall+filterui:imagesize-large&form=IRFLTR"
+    let url = "https://cn.bing.com/images/search?q=\(q)&first=\(first)&count=35&qft=+filterui:aspect-tall+filterui:imagesize-large&adlt=strict&form=IRFLTR"
     guard let html = try? await httpText(url, referer: "https://cn.bing.com/", timeout: 15) else { return [] }
     var out: [WallItem] = []
     var seen = Set<String>()
