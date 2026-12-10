@@ -1,0 +1,81 @@
+name: build-ipa
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 环境信息
+        run: |
+          set -o pipefail
+          { sw_vers || true; uname -m || true; xcodebuild -version || true; } 2>&1 | tee build.log
+
+      - name: 生成 App 图标
+        run: |
+          set -o pipefail
+          python3 -m pip install --quiet --disable-pip-version-check --break-system-packages pillow 2>&1 | tee -a build.log
+          python3 tools/make_icon.py 2>&1 | tee -a build.log
+
+      - name: 安装 XcodeGen
+        run: |
+          set -o pipefail
+          brew install xcodegen 2>&1 | tee -a build.log
+
+      - name: 生成工程与检查 plist
+        run: |
+          set -o pipefail
+          xcodegen generate 2>&1 | tee -a build.log
+          plutil -lint XZSN/Info.plist 2>&1 | tee -a build.log
+
+      - name: 编译（不签名）
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project XZSN.xcodeproj \
+            -scheme XZSN \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee -a build.log
+
+      - name: 打包成 ipa
+        run: |
+          set -o pipefail
+          rm -rf Payload XZSN.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/XZSN.app Payload/ 2>&1 | tee -a build.log
+          zip -qry XZSN.ipa Payload 2>&1 | tee -a build.log
+          ls -lh XZSN.ipa 2>&1 | tee -a build.log
+
+      - name: 日志与 ipa 提交回仓库
+        if: always()
+        run: |
+          mkdir -p dist
+          if [ -f build.log ]; then cp build.log dist/build.log; else echo "no build.log" > dist/build.log; fi
+          if [ -f XZSN.ipa ]; then cp XZSN.ipa dist/XZSN.ipa; fi
+          tail -80 dist/build.log || true
+          git config user.name "xzs-build"
+          git config user.email "xzs-build@users.noreply.github.com"
+          git add -A dist
+          git commit -m "ci result $(date +%F-%H%M) [skip ci]" || echo "nothing to commit"
+          git pull --rebase || true
+          git push || echo "push failed"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: XZSN-ipa
+          path: XZSN.ipa
+          if-no-files-found: warn
