@@ -1,0 +1,34 @@
+name: XZSN
+options:
+  bundleIdPrefix: com.huangguo
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+targets:
+  XZSN:
+    type: application
+    platform: iOS
+    sources:
+      - path: XZSN
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.huangguo.xzsn
+        PRODUCT_NAME: XZSN
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: XZSN/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: "NO"
+        ENABLE_BITCODE: "NO"
+schemes:
+  XZSN:
+    build:
+      targets:
+        XZSN: all
+    run:
+      config: Debug
+    archive:
+      config: Release
