@@ -20,6 +20,7 @@ struct WeatherView: View {
                             ProgressView().tint(Theme.green).padding(.top, 60)
                         } else if let d = data {
                             nowCard(d)
+                            outfitCard(d)
                             daysCard(d)
                             Text("数据：open-meteo.com · 更新 \(d.updated)")
                                 .font(.system(size: 10))
@@ -113,6 +114,109 @@ struct WeatherView: View {
         }
     }
 
+    private func outfitCard(_ d: WeatherData) -> some View {
+        let plan = outfitPlan(d)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "tshirt.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.green)
+                Text("穿衣指南").font(.footnote.weight(.semibold)).foregroundStyle(Theme.text)
+                Spacer()
+                Text(plan.range).font(.system(size: 10)).foregroundStyle(Theme.dim)
+            }
+
+            Text(plan.title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.text)
+
+            HStack(spacing: 6) {
+                ForEach(plan.tags, id: \.self) { t in
+                    Text(t)
+                        .font(.system(size: 10, weight: .medium))
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(Capsule().fill(Theme.green.opacity(0.14)))
+                        .foregroundStyle(Theme.green)
+                }
+            }
+
+            Text(plan.tip)
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.dim)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .cardStyle()
+    }
+
+    private func outfitPlan(_ d: WeatherData) -> OutfitPlan {
+        let today = d.days.first
+        let tmin = today?.tmin ?? d.now.temp
+        let tmax = today?.tmax ?? d.now.temp
+        let mid = (tmin + tmax) / 2
+        let diff = tmax - tmin
+        let rain = today?.rain ?? 0
+        let wind = today?.wind ?? d.now.wind
+
+        var plan = OutfitPlan()
+        plan.range = "\(Int(tmin.rounded()))° ~ \(Int(tmax.rounded()))°"
+
+        if mid >= 30 {
+            plan.title = "短袖短裤 / 连衣裙"
+            plan.tags = ["速干", "透气", "防晒"]
+        } else if mid >= 27 {
+            plan.title = "短袖 T 恤 + 薄长裤"
+            plan.tags = ["纯棉", "运动鞋"]
+        } else if mid >= 24 {
+            plan.title = "短袖或薄长袖都行"
+            plan.tags = ["薄棉", "休闲鞋"]
+        } else if mid >= 21 {
+            plan.title = "长袖衬衫 / 薄卫衣"
+            plan.tags = ["长裤", "单鞋"]
+        } else if mid >= 17 {
+            plan.title = "薄外套 + 长袖"
+            plan.tags = ["开衫", "牛仔裤"]
+        } else if mid >= 13 {
+            plan.title = "夹克 / 风衣 + 毛衣"
+            plan.tags = ["薄毛衣", "长裤"]
+        } else if mid >= 9 {
+            plan.title = "厚外套 / 呢子大衣"
+            plan.tags = ["围巾", "厚裤"]
+        } else if mid >= 4 {
+            plan.title = "棉服 / 薄羽绒"
+            plan.tags = ["保暖内衣", "手套"]
+        } else if mid >= 0 {
+            plan.title = "羽绒服 + 围巾手套"
+            plan.tags = ["厚羽绒", "帽子", "手套"]
+        } else {
+            plan.title = "重羽绒 / 加绒全套"
+            plan.tags = ["防风", "面罩", "厚袜"]
+        }
+
+        var tips: [String] = []
+        if diff >= 10 {
+            tips.append("早晚温差 \(Int(diff.rounded()))℃，里面穿薄一点，外面套一件好脱的")
+        }
+        if rain >= 50 {
+            tips.append("降水概率 \(Int(rain.rounded()))%，记得带伞")
+        } else if rain >= 20 {
+            tips.append("可能有阵雨，包里放把折叠伞")
+        }
+        if wind >= 25 {
+            tips.append("风偏大，外套挑防风的")
+        }
+        if d.now.feels <= tmin - 1 {
+            tips.append("体感比温度还冷，比平时多穿一层")
+        } else if d.now.feels >= tmax + 3 {
+            tips.append("体感偏热，选宽松透气的")
+        }
+        if tips.isEmpty {
+            tips.append("温度平稳，按上面的搭配穿就行")
+        }
+        plan.tip = tips.joined(separator: "；") + "。"
+        return plan
+    }
+
     private func daysCard(_ d: WeatherData) -> some View {
         VStack(spacing: 0) {
             ForEach(d.days.indices, id: \.self) { idx in
@@ -165,6 +269,13 @@ struct WeatherView: View {
         }
         loading = false
     }
+}
+
+struct OutfitPlan {
+    var range = ""
+    var title = ""
+    var tags: [String] = []
+    var tip = ""
 }
 
 struct CitySearchSheet: View {
