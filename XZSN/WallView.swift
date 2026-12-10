@@ -8,7 +8,9 @@ struct WallView: View {
     @State private var preview: WallItem?
     @State private var toast = ""
 
-    private let grid = [GridItem(.adaptive(minimum: 108), spacing: 8)]
+    // 手机竖屏比例（1290 : 2796）
+    private let cardRatio: CGFloat = 1290.0 / 2796.0
+    private let grid = [GridItem(.adaptive(minimum: 104), spacing: 8)]
 
     var body: some View {
         NavigationStack {
@@ -28,6 +30,7 @@ struct WallView: View {
                             .foregroundStyle(.white)
                             .padding(.bottom, 28)
                     }
+                    .transition(.opacity)
                 }
             }
             .navigationTitle("壁纸")
@@ -86,6 +89,7 @@ struct WallView: View {
         if loading && items.isEmpty {
             Spacer()
             ProgressView().tint(Theme.green)
+            Text("正在找竖版壁纸…").font(.system(size: 11)).foregroundStyle(Theme.dim)
             Spacer()
         } else if items.isEmpty {
             Spacer()
@@ -96,23 +100,30 @@ struct WallView: View {
             Spacer()
         } else {
             ScrollView {
-                LazyVGrid(columns: grid, spacing: 8) {
+                LazyVGrid(columns: grid, spacing: 10) {
                     ForEach(items) { it in
                         Button {
                             preview = it
                         } label: {
-                            AsyncImage(url: URL(string: it.thumb)) { phase in
-                                if let img = phase.image {
-                                    img.resizable().aspectRatio(contentMode: .fill)
-                                } else {
-                                    Rectangle().fill(Theme.bg2)
-                                        .overlay(ProgressView().tint(Theme.dim))
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg2)
+                                AsyncImage(url: URL(string: it.thumb)) { phase in
+                                    if let img = phase.image {
+                                        img.resizable().scaledToFill()
+                                    } else if phase.error != nil {
+                                        Image(systemName: "photo")
+                                            .font(.system(size: 18))
+                                            .foregroundStyle(Theme.dim)
+                                    } else {
+                                        ProgressView().tint(Theme.dim)
+                                    }
                                 }
                             }
-                            .frame(height: 176)
-                            .frame(maxWidth: .infinity)
+                            .aspectRatio(cardRatio, contentMode: .fit)
                             .clipped()
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(Theme.line, lineWidth: 0.6))
                         }
                         .buttonStyle(.plain)
                     }
@@ -191,35 +202,45 @@ struct WallPreview: View {
                         .foregroundStyle(.white)
                     }
                     Spacer()
+                    Text("竖版 · 适配手机")
+                        .font(.system(size: 10, weight: .semibold))
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(Capsule().fill(Color.black.opacity(0.55)))
+                        .foregroundStyle(Theme.green)
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 10)
 
                 Spacer()
 
-                Button {
-                    saving = true
-                    Task {
-                        let err = await saveImageToAlbum(item.full)
-                        saving = false
-                        if let e = err {
-                            onToast(e)
-                        } else {
-                            onToast("已存进相册")
-                            dismiss()
+                VStack(spacing: 10) {
+                    Text("存进相册后，去 设置 → 墙纸 → 选取新墙纸")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.7))
+                    Button {
+                        saving = true
+                        Task {
+                            let err = await saveImageToAlbum(item.full)
+                            saving = false
+                            if let e = err {
+                                onToast(e)
+                            } else {
+                                onToast("已存进相册")
+                                dismiss()
+                            }
                         }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: saving ? "hourglass" : "arrow.down.to.line")
+                            Text(saving ? "正在存…" : "存到相册")
+                        }
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 20).padding(.vertical, 12)
+                        .background(Capsule().fill(Theme.green))
+                        .foregroundStyle(.black)
                     }
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: saving ? "hourglass" : "arrow.down.to.line")
-                        Text(saving ? "正在存…" : "存到相册")
-                    }
-                    .font(.footnote.weight(.semibold))
-                    .padding(.horizontal, 20).padding(.vertical, 12)
-                    .background(Capsule().fill(Theme.green))
-                    .foregroundStyle(.black)
+                    .disabled(saving)
                 }
-                .disabled(saving)
                 .padding(.bottom, 30)
             }
         }
