@@ -107,7 +107,7 @@ struct LotteryView: View {
                     Text("第 \(r.period) 期").font(.system(size: 11)).foregroundStyle(Theme.dim)
                     Text(r.date).font(.system(size: 11)).foregroundStyle(Theme.dim)
                     if r.date == todayString() {
-                        Text("今天开").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.gold)
+                        Text("今晚开").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.gold)
                     }
                 }
                 balls(r.red, color: Theme.red, extra: key == "dlt" ? "前区" : "红球")
@@ -229,6 +229,12 @@ struct CountdownView: View {
         store.items.sorted { (annivDaysLeft($0) ?? 99999) < (annivDaysLeft($1) ?? 99999) }
     }
 
+    private func shortDate(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: d)
+    }
+
     private func annivRow(_ item: Anniv) -> some View {
         let left = annivDaysLeft(item)
         return HStack(spacing: 12) {
@@ -246,9 +252,7 @@ struct CountdownView: View {
                     }
                 }
                 if let next = annivNextDate(item) {
-                    let f = DateFormatter()
-                    f.dateFormat = "yyyy-MM-dd"
-                    Text("下次 \(f.string(from: next))").font(.system(size: 10)).foregroundStyle(Theme.dim)
+                    Text("下次 \(shortDate(next))").font(.system(size: 10)).foregroundStyle(Theme.dim)
                 }
             }
             Spacer()
@@ -334,9 +338,8 @@ struct AddAnnivSheet: View {
                         Button {
                             let f = DateFormatter()
                             f.dateFormat = "yyyy-MM-dd"
-                            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
                             let item = Anniv(id: UUID().uuidString,
-                                             name: trimmed.isEmpty ? "纪念日" : trimmed,
+                                             name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "纪念日" : name,
                                              date: f.string(from: date),
                                              yearly: yearly,
                                              lunar: useLunar ? LunarDate(m: lunarMonth, d: lunarDay) : nil)
