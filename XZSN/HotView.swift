@@ -5,61 +5,67 @@ struct HotView: View {
     @State private var items: [HotItem] = []
     @State private var loading = false
     @State private var note = ""
+    @State private var browse: BrowserLink?
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Theme.bg.ignoresSafeArea()
-                VStack(spacing: 6) {
-                    tabRow
-                    if loading && items.isEmpty {
-                        Spacer()
-                        VStack(spacing: 10) {
-                            ProgressView().tint(Theme.green)
-                            Text("正在抓热搜…").font(.footnote).foregroundStyle(Theme.dim)
-                        }
-                        Spacer()
-                    } else if items.isEmpty {
-                        Spacer()
-                        VStack(spacing: 8) {
-                            Image(systemName: "flame").font(.system(size: 36)).foregroundStyle(Theme.dim)
-                            Text(note.isEmpty ? "没抓到，下拉刷新一下" : note)
-                                .font(.footnote).foregroundStyle(Theme.dim)
-                                .multilineTextAlignment(.center)
-                        }
-                        Spacer()
-                    } else {
-                        List {
-                            ForEach(items.indices, id: \.self) { idx in
-                                let it = items[idx]
-                                Link(destination: linkURL(it.url)) {
-                                    HotRow(index: idx + 1, item: it)
-                                }
-                                .listRowBackground(Theme.card)
-                                .listRowSeparator(.hidden)
-                            }
-                        }
-                        .listStyle(.plain)
-                        .scrollContentBackground(.hidden)
-                        .refreshable { await load() }
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            VStack(spacing: 6) {
+                tabRow
+                if loading && items.isEmpty {
+                    Spacer()
+                    VStack(spacing: 10) {
+                        ProgressView().tint(Theme.green)
+                        Text("正在抓热搜…").font(.footnote).foregroundStyle(Theme.dim)
                     }
+                    Spacer()
+                } else if items.isEmpty {
+                    Spacer()
+                    VStack(spacing: 8) {
+                        Image(systemName: "flame").font(.system(size: 36)).foregroundStyle(Theme.dim)
+                        Text(note.isEmpty ? "没抓到，下拉刷新一下" : note)
+                            .font(.footnote).foregroundStyle(Theme.dim)
+                            .multilineTextAlignment(.center)
+                    }
+                    Spacer()
+                } else {
+                    List {
+                        ForEach(items.indices, id: \.self) { idx in
+                            let it = items[idx]
+                            Button {
+                                browse = BrowserLink(url: linkURL(it.url))
+                            } label: {
+                                HotRow(index: idx + 1, item: it)
+                            }
+                            .buttonStyle(.plain)
+                            .listRowBackground(Theme.card)
+                            .listRowSeparator(.hidden)
+                        }
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .refreshable { await load() }
                 }
             }
-            .navigationTitle("热搜")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        Task { await load() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .disabled(loading)
+        }
+        .navigationTitle("热搜")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    Task { await load() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
                 }
+                .disabled(loading)
             }
         }
         .task {
             if items.isEmpty { await load() }
+        }
+        .sheet(item: $browse) { b in
+            InAppBrowser(url: b.url)
+                .ignoresSafeArea()
         }
     }
 
