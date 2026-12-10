@@ -7,14 +7,14 @@ struct MoreView: View {
                 Theme.bg.ignoresSafeArea()
                 List {
                     Section {
-                        NavigationLink { LotteryView() } label: {
-                            rowRow(icon: "dice.fill", title: "彩票", sub: "双色球 / 大乐透最近开奖 · 随机选号")
+                        NavigationLink { HotView() } label: {
+                            row(icon: "flame.fill", title: "热搜", sub: "头条 / 百度 / 微博 / 知乎 / B站，App 内直接看")
                         }
-                        NavigationLink { CountdownView() } label: {
-                            rowRow(icon: "calendar", title: "纪念日", sub: "公历 + 农历倒计时")
+                        NavigationLink { WallView() } label: {
+                            row(icon: "photo.on.rectangle.angled", title: "壁纸", sub: "手机竖版：必应、摄影、人像、抽象")
                         }
                         NavigationLink { LocalVideoView() } label: {
-                            rowRow(icon: "play.square.stack.fill", title: "本地视频", sub: "播放手机里存的视频")
+                            row(icon: "play.square.stack.fill", title: "本地视频", sub: "播放手机里存的视频")
                         }
                     }
                     .listRowBackground(Theme.card)
@@ -22,7 +22,7 @@ struct MoreView: View {
                     Section {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("小助手 2.0").font(.footnote.weight(.semibold)).foregroundStyle(Theme.text)
-                            Text("全部功能都在手机上跑：影视、热搜、壁纸、天气、彩票、纪念日、本地播放，不需要电脑。")
+                            Text("全部功能都在手机上跑：影视、彩票、纪念日、天气、热搜、壁纸、本地播放，不需要电脑。")
                                 .font(.system(size: 11))
                                 .foregroundStyle(Theme.dim)
                                 .lineSpacing(3)
@@ -39,7 +39,7 @@ struct MoreView: View {
         }
     }
 
-    private func rowRow(icon: String, title: String, sub: String) -> some View {
+    private func row(icon: String, title: String, sub: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 15))
@@ -55,132 +55,6 @@ struct MoreView: View {
     }
 }
 
-// MARK: - 彩票
-
-struct PickSet {
-    var red: [Int]
-    var blue: [Int]
-}
-
-struct LotteryView: View {
-    @State private var results: [String: DrawResult] = [:]
-    @State private var picks: [String: PickSet] = [:]
-    @State private var loading = false
-
-    var body: some View {
-        ZStack {
-            Theme.bg.ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: 14) {
-                    ForEach(LOTTERY_GAMES.indices, id: \.self) { i in
-                        let g = LOTTERY_GAMES[i]
-                        gameCard(g.key, name: g.name, rule: g.rule)
-                    }
-                    Text("号码仅供参考，别当真。")
-                        .font(.system(size: 10))
-                        .foregroundStyle(Theme.dim)
-                        .padding(.top, 2)
-                }
-                .padding(14)
-            }
-            .refreshable { await load() }
-        }
-        .navigationTitle("彩票")
-        .navigationBarTitleDisplayMode(.inline)
-        .task { if results.isEmpty { await load() } }
-    }
-
-    private func gameCard(_ key: String, name: String, rule: String) -> some View {
-        let res = results[key]
-        let pick = picks[key]
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
-                Spacer()
-                Text(rule).font(.system(size: 10)).foregroundStyle(Theme.dim)
-            }
-
-            if loading && res == nil {
-                ProgressView().tint(Theme.green)
-            } else if let r = res, r.ok {
-                HStack(spacing: 6) {
-                    Text("第 \(r.period) 期").font(.system(size: 11)).foregroundStyle(Theme.dim)
-                    Text(r.date).font(.system(size: 11)).foregroundStyle(Theme.dim)
-                    if r.date == todayString() {
-                        Text("今晚开").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.gold)
-                    }
-                }
-                balls(r.red, color: Theme.red, extra: key == "dlt" ? "前区" : "红球")
-                balls(r.blue, color: Theme.green, extra: key == "dlt" ? "后区" : "蓝球")
-            } else {
-                Text(res?.error ?? "还没拉到开奖数据")
-                    .font(.system(size: 11)).foregroundStyle(Theme.dim)
-            }
-
-            Divider().overlay(Theme.line)
-
-            if let p = pick {
-                HStack(spacing: 6) {
-                    ForEach(p.red, id: \.self) { n in ball("\(n)", color: Theme.red) }
-                    ForEach(p.blue, id: \.self) { n in ball("\(n)", color: Theme.green) }
-                }
-                Text("机选结果 · 再点一次换一组").font(.system(size: 10)).foregroundStyle(Theme.dim)
-            }
-
-            Button {
-                picks[key] = toPick(randomPick(key))
-            } label: {
-                Text(pick == nil ? "给我机选一注" : "再摇一注")
-                    .font(.footnote.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.green.opacity(0.18)))
-                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Theme.green.opacity(0.5), lineWidth: 1))
-                    .foregroundStyle(Theme.text)
-            }
-        }
-        .cardStyle()
-    }
-
-    private func toPick(_ t: (red: [Int], blue: [Int])) -> PickSet {
-        PickSet(red: t.red, blue: t.blue)
-    }
-
-    private func balls(_ nums: [Int], color: Color, extra: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(extra).font(.system(size: 10)).foregroundStyle(Theme.dim)
-            HStack(spacing: 6) {
-                ForEach(nums, id: \.self) { n in ball("\(n)", color: color) }
-            }
-        }
-    }
-
-    private func ball(_ s: String, color: Color) -> some View {
-        Text(s)
-            .font(.system(size: 13, weight: .semibold, design: .rounded))
-            .frame(width: 30, height: 30)
-            .background(Circle().fill(color.opacity(0.18)))
-            .overlay(Circle().stroke(color.opacity(0.55), lineWidth: 1))
-            .foregroundStyle(color)
-    }
-
-    private func todayString() -> String {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: Date())
-    }
-
-    private func load() async {
-        loading = true
-        async let a = fetchDraw("ssq")
-        async let b = fetchDraw("dlt")
-        let (x, y) = await (a, b)
-        results["ssq"] = x
-        results["dlt"] = y
-        loading = false
-    }
-}
-
 // MARK: - 纪念日
 
 struct CountdownView: View {
@@ -188,39 +62,41 @@ struct CountdownView: View {
     @State private var adding = false
 
     var body: some View {
-        ZStack {
-            Theme.bg.ignoresSafeArea()
-            if store.items.isEmpty {
-                VStack(spacing: 10) {
-                    Image(systemName: "calendar.badge.plus").font(.system(size: 38)).foregroundStyle(Theme.dim)
-                    Text("加一个日子，它帮你数着").font(.footnote).foregroundStyle(Theme.dim)
-                }
-            } else {
-                ScrollView {
+        NavigationStack {
+            ZStack {
+                Theme.bg.ignoresSafeArea()
+                if store.items.isEmpty {
                     VStack(spacing: 10) {
-                        ForEach(sorted()) { item in
-                            annivRow(item)
-                        }
+                        Image(systemName: "calendar.badge.plus").font(.system(size: 38)).foregroundStyle(Theme.dim)
+                        Text("加一个日子，它帮你数着").font(.footnote).foregroundStyle(Theme.dim)
                     }
-                    .padding(14)
+                } else {
+                    ScrollView {
+                        VStack(spacing: 10) {
+                            ForEach(sorted()) { item in
+                                annivRow(item)
+                            }
+                        }
+                        .padding(14)
+                    }
                 }
             }
-        }
-        .navigationTitle("纪念日")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    adding = true
-                } label: {
-                    Image(systemName: "plus")
+            .navigationTitle("纪念日")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        adding = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
                 }
             }
-        }
-        .sheet(isPresented: $adding) {
-            AddAnnivSheet { item in
-                store.add(item)
-                adding = false
+            .sheet(isPresented: $adding) {
+                AddAnnivSheet { item in
+                    store.add(item)
+                    adding = false
+                }
             }
         }
     }
